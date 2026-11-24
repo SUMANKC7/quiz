@@ -265,7 +265,14 @@
   }
 
   function buzzer() {
-    const l = Object.keys(BUZZER_QUESTIONS).flatMap(c => items(BUZZER_QUESTIONS[c], 'B|' + c, c));
+    const groups = Object.keys(BUZZER_QUESTIONS).map(c => items(BUZZER_QUESTIONS[c], 'B|' + c, c));
+    const maxLen = Math.max(0, ...groups.map(g => g.length));
+    const l = [];
+    for (let idx = 0; idx < maxLen; idx++) {
+      for (const g of groups) {
+        if (idx < g.length) l.push(g[idx]);
+      }
+    }
     app.appendChild(el('h2', 'buzzer-title', 'Buzzer round'));
     const start = el('button', 'btn blue', 'Start', () => {
       const s = l.findIndex(x => !done[x.key]);
