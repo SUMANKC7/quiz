@@ -51,16 +51,16 @@ window.GENERAL_QUESTIONS = {
     ["In which year did Nepal become a federal democratic republic?", "2008"]
   ],
   "Audio/Visual": [
-    // Add media as a third item, e.g. ["Name this logo", "Google", "media/logo1.png"]
-    ["Sample 1: Identify the logo on screen.", "Replace with answer"],
-    ["Sample 2: Identify the song played.", "Replace with answer"],
-    ["Sample 3: Identify the landmark shown.", "Replace with answer"],
-    ["Sample 4: Identify the movie from this scene.", "Replace with answer"],
-    ["Sample 5: Identify the sound.", "Replace with answer"],
-    ["Sample 6: Identify the famous personality.", "Replace with answer"],
-    ["Sample 7: Identify the flag.", "Replace with answer"],
-    ["Sample 8: Identify the instrument you hear.", "Replace with answer"],
-    ["Sample 9: Identify the app icon.", "Replace with answer"],
-    ["Sample 10: Identify the animal.", "Replace with answer"]
+    // Media can be image, video, or audio: media/que1.jpg, media/que2.mp4, media/que3.mp3
+    ["Sample 1: Identify the logo on screen.", "Replace with answer", "media/que1"],
+    ["Sample 2: Identify the song played.", "Replace with answer", "media/que2"],
+    ["Sample 3: Identify the landmark shown.", "Replace with answer", "media/que3"],
+    ["Sample 4: Identify the movie from this scene.", "Replace with answer", "media/que4"],
+    ["Sample 5: Identify the sound.", "Replace with answer", "media/que5"],
+    ["Sample 6: Identify the famous personality.", "Replace with answer", "media/que6"],
+    ["Sample 7: Identify the flag.", "Replace with answer", "media/que7"],
+    ["Sample 8: Identify the instrument you hear.", "Replace with answer", "media/que8"],
+    ["Sample 9: Identify the app icon.", "Replace with answer", "media/que9"],
+    ["Sample 10: Identify the animal.", "Replace with answer", "media/que10"]
   ]
 };

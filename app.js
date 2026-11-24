@@ -19,7 +19,7 @@
   function render() {
     document.body.classList.remove('question-focus');
     backBtn.hidden = stack.length < 2;
-    crumb.textContent = stack.slice(0, 3).map(s => s.title).join(' \u203A ');
+    crumb.textContent = stack.slice(0, 2).map(s => s.title).join(' \u203A ');
     app.innerHTML = '';
     window.scrollTo(0, 0);
     stack[stack.length - 1].fn();
@@ -30,7 +30,14 @@
   };
 
   // question entry: [question, answer, optionalMediaPath]
-  const items = (arr, prefix, cat) => arr.map((x, i) => ({ q: x[0], a: x[1], m: x[2], key: prefix + '|' + i, cat }));
+  const items = (arr, prefix, cat) => arr.map((x, i) => {
+    let mediaSource = x[2];
+    if (!mediaSource && cat === 'Audio/Visual') {
+      if (prefix.startsWith('B|')) mediaSource = 'media/que' + (i + 17);
+      else mediaSource = 'media/que' + (i + 1);
+    }
+    return { q: x[0], a: x[1], m: mediaSource, key: prefix + '|' + i, cat };
+  });
   const count = l => l.filter(i => done[i.key]).length;
 
   function grid(list, onPick) {
@@ -46,6 +53,39 @@
   }
   function media(src) {
     const x = src.split('?')[0].toLowerCase();
+    const hasExtension = /\.(jpg|jpeg|png|gif|webp|mp4|webm|mp3|wav|ogg|m4a)$/i.test(x);
+    if (!hasExtension) {
+      const shell = el('div', 'media media-probe');
+      const candidates = [
+        ...['jpg', 'jpeg', 'png', 'gif', 'webp'].map(ext => ({ ext, type: 'image' })),
+        ...['mp4', 'webm'].map(ext => ({ ext, type: 'video' })),
+        ...['mp3', 'wav', 'ogg', 'm4a'].map(ext => ({ ext, type: 'audio' }))
+      ];
+      const loadNext = async index => {
+        if (index >= candidates.length) return;
+        const candidate = candidates[index];
+        const url = src + '.' + candidate.ext;
+        try {
+          const response = await fetch(url, { method: 'HEAD' });
+          if (!response.ok) return loadNext(index + 1);
+        } catch (e) {
+          return loadNext(index + 1);
+        }
+        let e;
+        if (candidate.type === 'audio') {
+          e = el('audio'); e.controls = true;
+        } else if (candidate.type === 'video') {
+          e = el('video'); e.controls = true; e.playsInline = true;
+        } else {
+          e = el('img'); e.alt = '';
+        }
+        e.src = url;
+        e.className = 'media';
+        shell.replaceChildren(e);
+      };
+      loadNext(0);
+      return shell;
+    }
     let e;
     if (/\.(mp3|wav|ogg|m4a)$/.test(x)) { e = el('audio'); e.controls = true; }
     else if (/\.(mp4|webm)$/.test(x)) { e = el('video'); e.controls = true; e.playsInline = true; }
