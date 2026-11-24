@@ -1,6 +1,7 @@
 (function () {
   const app = document.getElementById('app'), backBtn = document.getElementById('back'), crumb = document.getElementById('crumb');
   const KEY = 'quizHostDone';
+  const PIN_KEY = 'quizHostPin';
   let done = {};
   try { done = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} };
@@ -16,8 +17,9 @@
   function go(title, fn) { stack.push({ title, fn }); render(); }
   function pop() { stack.pop(); render(); }
   function render() {
+    document.body.classList.remove('question-focus');
     backBtn.hidden = stack.length < 2;
-    crumb.textContent = stack.map(s => s.title).join(' \u203A ');
+    crumb.textContent = stack.slice(0, 3).map(s => s.title).join(' \u203A ');
     app.innerHTML = '';
     window.scrollTo(0, 0);
     stack[stack.length - 1].fn();
@@ -52,8 +54,39 @@
     return e;
   }
 
+  function getHostPin() {
+    const pin = localStorage.getItem(PIN_KEY) || '';
+    if (/^\d{2}$/.test(pin)) return pin;
+    localStorage.removeItem(PIN_KEY);
+    return '';
+  }
+
+  function authorizeHost() {
+    let pin = getHostPin();
+    if (!pin) {
+      while (true) {
+        const setup = prompt('Set a 2-digit host PIN:');
+        if (setup == null) return false;
+        if (/^\d{2}$/.test(setup.trim())) {
+          pin = setup.trim();
+          localStorage.setItem(PIN_KEY, pin);
+          break;
+        }
+        alert('Please enter exactly 2 digits.');
+      }
+    }
+    const entered = prompt('Enter the 2-digit host PIN:');
+    if (entered == null) return false;
+    if (entered.trim() !== pin) {
+      alert('Incorrect PIN.');
+      return false;
+    }
+    return true;
+  }
+
   function question(list, i, seq) {
     app.innerHTML = '';
+    document.body.classList.remove('question-focus');
     window.scrollTo(0, 0);
     const it = list[i], isDone = !!done[it.key];
     const meta = el('div', 'meta');
@@ -87,6 +120,31 @@
       r2.append(doneBtn);
       app.append(r2);
     }
+    const eyeIcon = el('button', 'focus-toggle');
+    eyeIcon.type = 'button';
+    eyeIcon.setAttribute('aria-label', 'Hide all other UI');
+    eyeIcon.setAttribute('title', 'Hide all other UI');
+    eyeIcon.setAttribute('aria-pressed', 'false');
+    eyeIcon.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C7 5 3.2 8.2 1.5 12c1.7 3.8 5.5 7 10.5 7s8.8-3.2 10.5-7C20.8 8.2 17 5 12 5Zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9Zm0-2.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg>';
+    eyeIcon.onclick = () => {
+      const active = document.body.classList.toggle('question-focus');
+      if (active) {
+        eyeIcon.setAttribute('aria-pressed', 'true');
+        eyeIcon.setAttribute('aria-label', 'Show all UI');
+        eyeIcon.setAttribute('title', 'Show all UI');
+        window.scrollTo(0, 0);
+        return;
+      }
+      if (!authorizeHost()) {
+        document.body.classList.add('question-focus');
+        return;
+      }
+      eyeIcon.setAttribute('aria-pressed', active ? 'true' : 'false');
+      eyeIcon.setAttribute('aria-label', active ? 'Show all UI' : 'Hide all other UI');
+      eyeIcon.setAttribute('title', active ? 'Show all UI' : 'Hide all other UI');
+      window.scrollTo(0, 0);
+    };
+    app.append(eyeIcon);
   }
 
   function home() {
@@ -109,8 +167,14 @@
 
   function buzzer() {
     const l = Object.keys(BUZZER_QUESTIONS).flatMap(c => items(BUZZER_QUESTIONS[c], 'B|' + c, c));
-    app.appendChild(el('h2', null, 'Choose a question number'));
-    grid(l, i => go('Q' + (i + 1), () => question(l, i, false)));
+    app.appendChild(el('h2', 'buzzer-title', 'Buzzer round'));
+    const start = el('button', 'btn blue', 'Start', () => {
+      const s = l.findIndex(x => !done[x.key]);
+      go('Q' + ((s < 0 ? 0 : s) + 1), () => question(l, s < 0 ? 0 : s, true));
+    });
+    const row = el('div', 'row');
+    row.append(start);
+    app.append(row);
   }
 
   function rapid() {
