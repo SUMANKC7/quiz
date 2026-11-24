@@ -100,8 +100,8 @@
   }
 
   function getHostPin() {
-    const pin = localStorage.getItem(PIN_KEY) || '';
-    if (/^\d{2}$/.test(pin)) return pin;
+    const pin = (localStorage.getItem(PIN_KEY) || '').trim();
+    if (pin) return pin;
     localStorage.removeItem(PIN_KEY);
     return '';
   }
@@ -110,17 +110,17 @@
     let pin = getHostPin();
     if (!pin) {
       while (true) {
-        const setup = prompt('Set a 2-digit host PIN:');
+        const setup = prompt('Set a host PIN:');
         if (setup == null) return false;
-        if (/^\d{2}$/.test(setup.trim())) {
+        if (setup.trim()) {
           pin = setup.trim();
           localStorage.setItem(PIN_KEY, pin);
           break;
         }
-        alert('Please enter exactly 2 digits.');
+        alert('Please enter a non-empty PIN.');
       }
     }
-    const entered = prompt('Enter the 2-digit host PIN:');
+    const entered = prompt('Enter the host PIN:');
     if (entered == null) return false;
     if (entered.trim() !== pin) {
       alert('Incorrect PIN.');
