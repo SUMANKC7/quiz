@@ -6,6 +6,10 @@
   try { done = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} };
   const stack = [];
+  let stopActiveTimer = null;
+  function clearActiveTimer() {
+    if (stopActiveTimer) { stopActiveTimer(); stopActiveTimer = null; }
+  }
 
   function el(tag, cls, text, fn) {
     const e = document.createElement(tag);
@@ -17,6 +21,7 @@
   function go(title, fn) { stack.push({ title, fn }); render(); }
   function pop() { stack.pop(); render(); }
   function render() {
+    clearActiveTimer();
     document.body.classList.remove('question-focus');
     backBtn.hidden = stack.length < 2;
     crumb.textContent = stack.slice(0, 2).map(s => s.title).join(' \u203A ');
@@ -125,14 +130,65 @@
   }
 
   function question(list, i, seq) {
+    clearActiveTimer();
     app.innerHTML = '';
     document.body.classList.remove('question-focus');
     window.scrollTo(0, 0);
     const it = list[i], isDone = !!done[it.key];
     const meta = el('div', 'meta');
     meta.append(el('span', null, it.cat + ' \u00B7 Question ' + (i + 1) + (seq ? ' of ' + list.length : '')));
-    if (isDone) meta.append(el('span', 'badge', 'Done'));
+
+    const timerEl = el('div', 'qtimer', '00:00');
+    let elapsedMs = 0;
+    let startedAt = null;
+    let timerId = null;
+    const formatTime = ms => {
+      const totalSecs = Math.floor(ms / 1000);
+      const mins = Math.floor(totalSecs / 60);
+      const secs = totalSecs % 60;
+      return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+    };
+    const updateTimer = () => {
+      const total = elapsedMs + (startedAt !== null ? Date.now() - startedAt : 0);
+      timerEl.textContent = formatTime(total);
+    };
+    const pauseTimer = () => {
+      if (startedAt !== null) {
+        elapsedMs += Date.now() - startedAt;
+        startedAt = null;
+      }
+      if (timerId !== null) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+      timerEl.classList.remove('running');
+      startBtn.textContent = 'Start';
+    };
+    stopActiveTimer = pauseTimer;
+
+    const startBtn = el('button', 'btn', 'Start', () => {
+      if (startedAt !== null) {
+        pauseTimer();
+        updateTimer();
+        return;
+      }
+      startedAt = Date.now();
+      timerEl.classList.add('running');
+      startBtn.textContent = 'Pause';
+      updateTimer();
+      timerId = setInterval(updateTimer, 200);
+    });
+    const resetBtn = el('button', 'btn', 'Reset', () => {
+      pauseTimer();
+      elapsedMs = 0;
+      updateTimer();
+    });
+
     const box = el('div', 'qbox');
+    const metaRight = el('div', 'meta-right');
+    if (isDone) metaRight.append(el('span', 'badge', 'Done'));
+    metaRight.append(timerEl);
+    meta.append(metaRight);
     box.append(el('p', 'qtext', it.q));
     if (it.m) box.append(media(it.m));
     const ans = el('div', 'answer hide', it.a);
@@ -160,6 +216,9 @@
       r2.append(doneBtn);
       app.append(r2);
     }
+    const timerRow = el('div', 'row');
+    timerRow.append(startBtn, resetBtn);
+    app.append(timerRow);
     const eyeIcon = el('button', 'focus-toggle');
     eyeIcon.type = 'button';
     eyeIcon.setAttribute('aria-label', 'Hide all other UI');
