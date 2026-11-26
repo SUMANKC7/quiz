@@ -23,7 +23,11 @@
     return e;
   }
   function go(title, fn) { stack.push({ title, fn }); render(); }
-  function pop() { stack.pop(); render(); }
+  function pop() {
+    if (stack.length < 2) return;
+    stack.pop();
+    render();
+  }
   function render() {
     clearActiveTimer();
     document.body.classList.remove('question-focus');
@@ -34,6 +38,23 @@
     stack[stack.length - 1].fn();
   }
   backBtn.onclick = pop;
+
+  let swipeStart = null;
+  document.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1 || stack.length < 2) { swipeStart = null; return; }
+    if (e.target.closest && e.target.closest('video, audio, input, textarea, select')) { swipeStart = null; return; }
+    const t = e.touches[0];
+    swipeStart = { x: t.clientX, y: t.clientY, time: Date.now() };
+  }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (!swipeStart || e.changedTouches.length !== 1) { swipeStart = null; return; }
+    const t = e.changedTouches[0];
+    const dx = t.clientX - swipeStart.x;
+    const dy = t.clientY - swipeStart.y;
+    const dt = Date.now() - swipeStart.time;
+    swipeStart = null;
+    if (dx <= -60 && Math.abs(dx) > Math.abs(dy) * 1.5 && dt <= 600) pop();
+  }, { passive: true });
   document.getElementById('reset').onclick = () => {
     if (confirm('Clear all progress and reset the host PIN for a new game?')) {
       done = {};
