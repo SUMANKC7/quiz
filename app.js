@@ -287,7 +287,7 @@
   function home() {
     app.appendChild(el('h2', null, 'Choose a round'));
     card('General round', 'Category, then question', () => go('General', general));
-    card('Buzzer round', '20 questions', () => go('Buzzer', buzzer));
+    card('Buzzer round', '15 questions', () => go('Buzzer', buzzer));
     card('Rapid fire round', 'One team at a time', () => go('Rapid fire', rapid));
     card('Additional questions', ADDITIONAL_QUESTIONS.length + ' tie-breakers or replacements', () => go('Additional questions', additional));
   }
