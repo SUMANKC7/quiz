@@ -13,6 +13,10 @@ button{font-family:inherit;cursor:pointer}
 .card:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
 .card b{font-size:21px;font-weight:600}
 .card span{color:var(--mute);font-size:14px;text-align:right}
+.additional-item{margin-bottom:14px;padding:16px;background:var(--card);border:2px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink)}
+.additional-question{margin:0;font-size:18px;line-height:1.35}
+.additional-answer{margin:14px 0 0;padding:12px;border:2px solid var(--ink);border-radius:10px;background:var(--sun);font-size:18px;font-weight:700;text-align:center}
+.additional-item .btn{width:100%;margin-top:14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px}
 .num{aspect-ratio:1;font-size:26px;font-weight:700;background:var(--card);border:2px solid var(--ink);color:var(--ink);border-radius:14px;position:relative}
 .num.done{background:#d9f3e4;border-color:var(--ok);color:var(--ok)}

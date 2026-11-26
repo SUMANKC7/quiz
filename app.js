@@ -289,6 +289,21 @@
     card('General round', 'Category, then question', () => go('General', general));
     card('Buzzer round', '20 questions', () => go('Buzzer', buzzer));
     card('Rapid fire round', 'One team at a time', () => go('Rapid fire', rapid));
+    card('Additional questions', ADDITIONAL_QUESTIONS.length + ' tie-breakers or replacements', () => go('Additional questions', additional));
+  }
+
+  function additional() {
+    ADDITIONAL_QUESTIONS.forEach(([prompt, answer], i) => {
+      const item = el('section', 'additional-item');
+      const heading = el('h3', 'additional-question', (i + 1) + '. ' + prompt);
+      const answerEl = el('p', 'additional-answer hide', answer);
+      const answerBtn = el('button', 'btn blue', 'Show answer', () => {
+        const hidden = answerEl.classList.toggle('hide');
+        answerBtn.textContent = hidden ? 'Show answer' : 'Hide answer';
+      });
+      item.append(heading, answerEl, answerBtn);
+      app.appendChild(item);
+    });
   }
 
   function general() {
