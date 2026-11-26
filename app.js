@@ -1,10 +1,14 @@
 (function () {
   const app = document.getElementById('app'), backBtn = document.getElementById('back'), crumb = document.getElementById('crumb');
   const KEY = 'quizHostDone';
+  const RAPID_RESULTS_KEY = 'quizHostRapidResults';
   const PIN_KEY = 'quizHostPin';
   let done = {};
   try { done = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+  let rapidResults = {};
+  try { rapidResults = JSON.parse(localStorage.getItem(RAPID_RESULTS_KEY)) || {}; } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} };
+  const saveRapidResults = () => { try { localStorage.setItem(RAPID_RESULTS_KEY, JSON.stringify(rapidResults)); } catch (e) {} };
   const stack = [];
   let stopActiveTimer = null;
   function clearActiveTimer() {
@@ -31,7 +35,13 @@
   }
   backBtn.onclick = pop;
   document.getElementById('reset').onclick = () => {
-    if (confirm('Clear all "done" marks for a new game?')) { done = {}; save(); render(); }
+    if (confirm('Clear all progress for a new game?')) {
+      done = {};
+      rapidResults = {};
+      save();
+      saveRapidResults();
+      render();
+    }
   };
 
   // question entry: [question, answer, optionalMediaPath]
@@ -129,12 +139,13 @@
     return true;
   }
 
-  function question(list, i, seq) {
+  function question(list, i, seq, isRapid) {
     clearActiveTimer();
     app.innerHTML = '';
     document.body.classList.remove('question-focus');
     window.scrollTo(0, 0);
-    const it = list[i], isDone = !!done[it.key];
+    const it = list[i], result = isRapid ? rapidResults[it.key] : null;
+    const isDone = isRapid ? !!result : !!done[it.key];
     const meta = el('div', 'meta');
     meta.append(el('span', null, it.cat + ' \u00B7 Question ' + (i + 1) + (seq ? ' of ' + list.length : '')));
 
@@ -186,7 +197,8 @@
 
     const box = el('div', 'qbox');
     const metaRight = el('div', 'meta-right');
-    if (isDone) metaRight.append(el('span', 'badge', 'Done'));
+    if (result) metaRight.append(el('span', 'badge ' + result, result === 'correct' ? 'Correct' : 'Incorrect'));
+    else if (isDone) metaRight.append(el('span', 'badge', 'Done'));
     metaRight.append(timerEl);
     meta.append(metaRight);
     box.append(el('p', 'qtext', it.q));
@@ -201,19 +213,44 @@
       done[it.key] = 1; save();
       if (seq && i < list.length - 1) question(list, i + 1, seq); else pop();
     });
+    const markRapidResult = outcome => {
+      rapidResults[it.key] = outcome;
+      saveRapidResults();
+      let next = -1;
+      for (let offset = 1; offset <= list.length; offset++) {
+        const index = (i + offset) % list.length;
+        if (!rapidResults[list[index].key]) { next = index; break; }
+      }
+      if (next < 0) pop();
+      else question(list, next, seq, true);
+    };
     app.append(meta, box, ans, el('div', 'row'));
     app.lastChild.append(showBtn);
     const r2 = el('div', 'row');
     if (seq) {
-      const prev = el('button', 'btn', 'Previous', () => question(list, i - 1, seq));
-      const next = el('button', 'btn', 'Next', () => question(list, i + 1, seq));
+      const prev = el('button', 'btn', 'Previous', () => question(list, i - 1, seq, isRapid));
+      const next = el('button', 'btn', 'Next', () => question(list, i + 1, seq, isRapid));
       prev.disabled = i === 0; next.disabled = i === list.length - 1;
       r2.append(prev, next);
       app.append(r2);
       app.append(el('div', 'row'));
-      app.lastChild.append(doneBtn);
+      if (isRapid) {
+        app.lastChild.append(
+          el('button', 'btn correct', result === 'correct' ? 'Correct ✓' : 'Correct', () => markRapidResult('correct')),
+          el('button', 'btn incorrect', result === 'incorrect' ? 'Incorrect ✕' : 'Incorrect', () => markRapidResult('incorrect'))
+        );
+      } else {
+        app.lastChild.append(doneBtn);
+      }
     } else {
-      r2.append(doneBtn);
+      if (isRapid) {
+        r2.append(
+          el('button', 'btn correct', result === 'correct' ? 'Correct ✓' : 'Correct', () => markRapidResult('correct')),
+          el('button', 'btn incorrect', result === 'incorrect' ? 'Incorrect ✕' : 'Incorrect', () => markRapidResult('incorrect'))
+        );
+      } else {
+        r2.append(doneBtn);
+      }
       app.append(r2);
     }
     const timerRow = el('div', 'row');
@@ -287,9 +324,11 @@
     app.appendChild(el('h2', null, 'Choose a team'));
     Object.keys(RAPID_QUESTIONS).forEach(team => {
       const l = items(RAPID_QUESTIONS[team], 'R|' + team, team);
-      card(team, count(l) + ' of ' + l.length + ' done', () => {
-        const s = l.findIndex(x => !done[x.key]);
-        go(team, () => question(l, s < 0 ? 0 : s, true));
+      const correct = l.filter(x => rapidResults[x.key] === 'correct').length;
+      const incorrect = l.filter(x => rapidResults[x.key] === 'incorrect').length;
+      card(team, correct + ' correct · ' + incorrect + ' incorrect · ' + (l.length - correct - incorrect) + ' left', () => {
+        const s = l.findIndex(x => !rapidResults[x.key]);
+        go(team, () => question(l, s < 0 ? 0 : s, true, true));
       });
     });
   }

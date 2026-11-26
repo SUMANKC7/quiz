@@ -20,6 +20,7 @@ button{font-family:inherit;cursor:pointer}
 .meta{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--mute);font-size:14px;font-weight:600;margin-bottom:10px}
 .meta-right{display:flex;align-items:center;gap:8px}
 .badge{color:var(--ok);font-weight:700}
+.badge.incorrect{color:#c12d3a}
 
 .qbox{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:24px 18px;min-height:24vh;height:auto;box-shadow:5px 5px 0 var(--ink);text-align:center}
 .qtimer{padding:4px 10px;border:2px solid var(--ink);border-radius:9px;background:var(--card);color:var(--ink);font-size:14px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
@@ -33,6 +34,8 @@ button{font-family:inherit;cursor:pointer}
 .btn{flex:1;padding:16px 10px;font-size:17px;font-weight:600;border-radius:12px;border:2px solid var(--ink);background:var(--card);color:var(--ink)}
 .btn.blue{background:var(--blue);border-color:var(--blue);color:#fff}
 .btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.correct{background:#12a150;border-color:#12a150;color:#fff}
+.btn.incorrect{background:#c12d3a;border-color:#c12d3a;color:#fff}
 .btn:disabled{opacity:.35}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .focus-toggle{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:10;width:52px;height:52px;padding:12px;border:2px solid var(--ink);border-radius:50%;background:var(--card);color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
