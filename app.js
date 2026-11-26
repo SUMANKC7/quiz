@@ -35,11 +35,12 @@
   }
   backBtn.onclick = pop;
   document.getElementById('reset').onclick = () => {
-    if (confirm('Clear all progress for a new game?')) {
+    if (confirm('Clear all progress and reset the host PIN for a new game?')) {
       done = {};
       rapidResults = {};
       save();
       saveRapidResults();
+      localStorage.removeItem(PIN_KEY);
       render();
     }
   };
