@@ -32,7 +32,7 @@
     clearActiveTimer();
     document.body.classList.remove('question-focus');
     backBtn.hidden = stack.length < 2;
-    crumb.textContent = stack.slice(0, 2).map(s => s.title).join(' \u203A ');
+    crumb.textContent = stack.slice(0, 3).map(s => s.title).join(' \u203A ');
     app.innerHTML = '';
     window.scrollTo(0, 0);
     stack[stack.length - 1].fn();
