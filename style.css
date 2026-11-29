@@ -25,6 +25,7 @@ button{font-family:inherit;cursor:pointer}
 .meta-right{display:flex;align-items:center;gap:8px}
 .badge{color:var(--ok);font-weight:700}
 .badge.incorrect{color:#c12d3a}
+.badge.pass{color:#b45309}
 
 .qbox{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:24px 18px;min-height:24vh;height:auto;box-shadow:5px 5px 0 var(--ink);text-align:center}
 .qtimer{padding:4px 10px;border:2px solid var(--ink);border-radius:9px;background:var(--card);color:var(--ink);font-size:14px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
@@ -39,6 +40,7 @@ button{font-family:inherit;cursor:pointer}
 .btn.blue{background:var(--blue);border-color:var(--blue);color:#fff}
 .btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
 .btn.correct{background:#12a150;border-color:#12a150;color:#fff}
+.btn.pass{background:#d97706;border-color:#d97706;color:#fff}
 .btn.incorrect{background:#c12d3a;border-color:#c12d3a;color:#fff}
 .btn:disabled{opacity:.35}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}

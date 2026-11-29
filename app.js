@@ -11,6 +11,11 @@
   const saveRapidResults = () => { try { localStorage.setItem(RAPID_RESULTS_KEY, JSON.stringify(rapidResults)); } catch (e) {} };
   const stack = [];
   let stopActiveTimer = null;
+  let rapidTimer = { elapsedMs: 0, startedAt: null, timerId: null };
+  function resetRapidTimer() {
+    if (rapidTimer.timerId !== null) clearInterval(rapidTimer.timerId);
+    rapidTimer = { elapsedMs: 0, startedAt: null, timerId: null };
+  }
   function clearActiveTimer() {
     if (stopActiveTimer) { stopActiveTimer(); stopActiveTimer = null; }
   }
@@ -30,6 +35,7 @@
   }
   function render() {
     clearActiveTimer();
+    resetRapidTimer();
     document.body.classList.remove('question-focus');
     backBtn.hidden = stack.length < 2;
     crumb.textContent = stack.slice(0, 3).map(s => s.title).join(' \u203A ');
@@ -162,7 +168,14 @@
   }
 
   function question(list, i, seq, isRapid) {
-    clearActiveTimer();
+    if (isRapid) {
+      if (rapidTimer.timerId !== null) {
+        clearInterval(rapidTimer.timerId);
+        rapidTimer.timerId = null;
+      }
+    } else {
+      clearActiveTimer();
+    }
     app.innerHTML = '';
     document.body.classList.remove('question-focus');
     window.scrollTo(0, 0);
@@ -172,9 +185,7 @@
     meta.append(el('span', null, it.cat + ' \u00B7 Question ' + (i + 1) + (seq ? ' of ' + list.length : '')));
 
     const timerEl = el('div', 'qtimer', '00:00');
-    let elapsedMs = 0;
-    let startedAt = null;
-    let timerId = null;
+    const timerState = isRapid ? rapidTimer : { elapsedMs: 0, startedAt: null, timerId: null };
     const formatTime = ms => {
       const totalSecs = Math.floor(ms / 1000);
       const mins = Math.floor(totalSecs / 60);
@@ -182,44 +193,52 @@
       return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
     };
     const updateTimer = () => {
-      const total = elapsedMs + (startedAt !== null ? Date.now() - startedAt : 0);
+      const total = timerState.elapsedMs + (timerState.startedAt !== null ? Date.now() - timerState.startedAt : 0);
       timerEl.textContent = formatTime(total);
     };
     const pauseTimer = () => {
-      if (startedAt !== null) {
-        elapsedMs += Date.now() - startedAt;
-        startedAt = null;
+      if (timerState.startedAt !== null) {
+        timerState.elapsedMs += Date.now() - timerState.startedAt;
+        timerState.startedAt = null;
       }
-      if (timerId !== null) {
-        clearInterval(timerId);
-        timerId = null;
+      if (timerState.timerId !== null) {
+        clearInterval(timerState.timerId);
+        timerState.timerId = null;
       }
       timerEl.classList.remove('running');
       startBtn.textContent = 'Start';
     };
     stopActiveTimer = pauseTimer;
 
-    const startBtn = el('button', 'btn', 'Start', () => {
-      if (startedAt !== null) {
+    const startBtn = el('button', 'btn', timerState.startedAt !== null ? 'Pause' : 'Start', () => {
+      if (timerState.startedAt !== null) {
         pauseTimer();
         updateTimer();
         return;
       }
-      startedAt = Date.now();
+      timerState.startedAt = Date.now();
       timerEl.classList.add('running');
       startBtn.textContent = 'Pause';
       updateTimer();
-      timerId = setInterval(updateTimer, 200);
+      timerState.timerId = setInterval(updateTimer, 200);
     });
     const resetBtn = el('button', 'btn', 'Reset', () => {
       pauseTimer();
-      elapsedMs = 0;
+      timerState.elapsedMs = 0;
       updateTimer();
     });
+    if (timerState.startedAt !== null) {
+      timerEl.classList.add('running');
+      timerState.timerId = setInterval(updateTimer, 200);
+    }
+    updateTimer();
 
     const box = el('div', 'qbox');
     const metaRight = el('div', 'meta-right');
-    if (result) metaRight.append(el('span', 'badge ' + result, result === 'correct' ? 'Correct' : 'Incorrect'));
+    if (result) {
+      const label = { correct: 'Correct', pass: 'Pass', incorrect: 'Incorrect' }[result];
+      metaRight.append(el('span', 'badge ' + result, label));
+    }
     else if (isDone) metaRight.append(el('span', 'badge', 'Done'));
     metaRight.append(timerEl);
     meta.append(metaRight);
@@ -246,6 +265,11 @@
       if (next < 0) pop();
       else question(list, next, seq, true);
     };
+    const appendRapidButtons = row => row.append(
+      el('button', 'btn correct', result === 'correct' ? 'Correct ✓' : 'Correct', () => markRapidResult('correct')),
+      el('button', 'btn incorrect', result === 'incorrect' ? 'Incorrect ✕' : 'Incorrect', () => markRapidResult('incorrect')),
+      el('button', 'btn pass', result === 'pass' ? 'Pass →' : 'Pass', () => markRapidResult('pass'))
+    );
     app.append(meta, box, ans, el('div', 'row'));
     app.lastChild.append(showBtn);
     const r2 = el('div', 'row');
@@ -256,23 +280,11 @@
       r2.append(prev, next);
       app.append(r2);
       app.append(el('div', 'row'));
-      if (isRapid) {
-        app.lastChild.append(
-          el('button', 'btn correct', result === 'correct' ? 'Correct ✓' : 'Correct', () => markRapidResult('correct')),
-          el('button', 'btn incorrect', result === 'incorrect' ? 'Incorrect ✕' : 'Incorrect', () => markRapidResult('incorrect'))
-        );
-      } else {
-        app.lastChild.append(doneBtn);
-      }
+      if (isRapid) appendRapidButtons(app.lastChild);
+      else app.lastChild.append(doneBtn);
     } else {
-      if (isRapid) {
-        r2.append(
-          el('button', 'btn correct', result === 'correct' ? 'Correct ✓' : 'Correct', () => markRapidResult('correct')),
-          el('button', 'btn incorrect', result === 'incorrect' ? 'Incorrect ✕' : 'Incorrect', () => markRapidResult('incorrect'))
-        );
-      } else {
-        r2.append(doneBtn);
-      }
+      if (isRapid) appendRapidButtons(r2);
+      else r2.append(doneBtn);
       app.append(r2);
     }
     const timerRow = el('div', 'row');
@@ -362,8 +374,10 @@
     Object.keys(RAPID_QUESTIONS).forEach(team => {
       const l = items(RAPID_QUESTIONS[team], 'R|' + team, team);
       const correct = l.filter(x => rapidResults[x.key] === 'correct').length;
+      const pass = l.filter(x => rapidResults[x.key] === 'pass').length;
       const incorrect = l.filter(x => rapidResults[x.key] === 'incorrect').length;
-      card(team, correct + ' correct · ' + incorrect + ' incorrect · ' + (l.length - correct - incorrect) + ' left', () => {
+      const left = l.length - correct - pass - incorrect;
+      card(team, correct + ' correct · ' + incorrect + ' incorrect · ' + pass + ' pass · ' + left + ' left', () => {
         const s = l.findIndex(x => !rapidResults[x.key]);
         go(team, () => question(l, s < 0 ? 0 : s, true, true));
       });
